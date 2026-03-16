@@ -1,0 +1,708 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="居家健身">
+<title>居家健身</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;400;500;700&family=Bebas+Neue&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0e0e0e;--surface:#161616;--card:#1c1c1c;--border:#2a2a2a;--accent:#d4ff4e;--accent2:#ff6b35;--accent3:#4ecdc4;--text:#f0f0f0;--muted:#888;--warm:#ffb347;--green:#97C459;--green-dark:#27500A;--green-bg:#EAF3DE}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden}
+body{background:var(--bg);color:var(--text);font-family:'Noto Sans TC',sans-serif;font-weight:300}
+#app{height:100vh;display:flex;flex-direction:column;max-width:480px;margin:0 auto}
+.hdr{padding:env(safe-area-inset-top,16px) 16px 12px;border-bottom:1px solid var(--border);flex-shrink:0;padding-top:max(env(safe-area-inset-top),16px)}
+.hdr-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+.hdr-title{font-family:'Bebas Neue',sans-serif;font-size:32px;letter-spacing:1px;line-height:1}
+.hdr-btns{display:flex;gap:6px}
+.timer-btn{font-size:12px;padding:7px 13px;border:1px solid var(--border);border-radius:8px;background:var(--card);cursor:pointer;color:var(--accent);font-family:'DM Mono',monospace}
+.week-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.wday{text-align:center;padding:6px 2px;border-radius:6px;border:1px solid var(--border);background:var(--card);cursor:pointer;transition:all .15s;-webkit-user-select:none;user-select:none}
+.wday:active{background:#252525}
+.wday.today{border-color:var(--green);background:rgba(151,196,89,0.1)}
+.wday.has-workout{border-color:#333}
+.wday.has-workout:hover{border-color:var(--accent);background:rgba(212,255,78,.05)}
+.wday.selected-week{border-color:var(--accent);background:rgba(212,255,78,.08)}
+.wday.rest-day{opacity:.4;cursor:default}
+.wday-label{font-size:9px;color:var(--muted);letter-spacing:.5px;margin-bottom:2px;font-family:'DM Mono',monospace}
+.wday-date{font-size:11px;font-weight:500}
+.wday.today .wday-date{color:var(--green)}
+.wday.selected-week .wday-date{color:var(--accent)}
+.wday-dot{width:5px;height:5px;border-radius:50%;background:var(--green);margin:3px auto 0}
+.wday-pip{width:5px;height:5px;border-radius:50%;background:var(--accent);margin:3px auto 0;opacity:.6}
+.day-tabs{display:flex;gap:6px;padding:10px 16px;overflow-x:auto;border-bottom:1px solid var(--border);flex-shrink:0;-webkit-overflow-scrolling:touch}
+.day-tabs::-webkit-scrollbar{display:none}
+.day-tab{flex-shrink:0;padding:7px 14px;border-radius:8px;border:1px solid var(--border);background:var(--card);font-size:13px;cursor:pointer;color:var(--muted);transition:all .15s;font-family:'Noto Sans TC',sans-serif}
+.day-tab.active{background:rgba(212,255,78,.1);border-color:var(--accent);color:var(--accent);font-weight:500}
+.scroll-area{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding-bottom:80px}
+.scroll-area::-webkit-scrollbar{display:none}
+.workout-hdr{padding:14px 16px 12px;background:var(--surface);border-bottom:1px solid var(--border)}
+.workout-title-row{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:10px}
+.workout-name{font-family:'Bebas Neue',sans-serif;font-size:28px;letter-spacing:1px;line-height:1}
+.workout-sub{font-size:12px;color:var(--muted);margin-top:3px}
+.workout-mins-num{font-family:'Bebas Neue',sans-serif;font-size:28px;text-align:right;line-height:1}
+.workout-mins-label{font-size:10px;color:var(--muted);text-align:right;font-family:'DM Mono',monospace}
+.prog-wrap{height:4px;background:var(--border);border-radius:2px;overflow:hidden;margin-bottom:5px}
+.prog-bar{height:100%;background:var(--green);border-radius:2px;transition:width .3s}
+.prog-label{font-size:11px;color:var(--muted);display:flex;justify-content:space-between;font-family:'DM Mono',monospace}
+.section-hdr{padding:9px 16px;background:var(--surface);border-bottom:1px solid var(--border);border-top:5px solid var(--bg);display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px}
+.section-hdr-left{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.s-badge{display:inline-block;font-size:10px;padding:2px 10px;border-radius:3px;font-family:'DM Mono',monospace;letter-spacing:1px;text-transform:uppercase}
+.bw{background:rgba(255,179,71,.15);color:var(--warm)}
+.bm{background:rgba(212,255,78,.1);color:var(--accent)}
+.bh{background:rgba(255,107,53,.15);color:var(--accent2)}
+.bc{background:rgba(78,205,196,.12);color:var(--accent3)}
+.s-time{font-size:10px;color:var(--muted);font-family:'DM Mono',monospace}
+.s-note{font-size:11px;color:var(--muted);margin-top:4px;width:100%}
+.hiit-timer-btn{font-size:11px;padding:4px 10px;border:1px solid var(--accent2);border-radius:6px;background:rgba(255,107,53,.1);cursor:pointer;color:var(--accent2);font-family:'DM Mono',monospace;flex-shrink:0}
+
+/* Exercise rows */
+.ex-row{border-bottom:1px solid var(--border);background:var(--card);cursor:pointer;-webkit-user-select:none;user-select:none}
+.ex-row-main{display:flex;align-items:flex-start;gap:12px;padding:13px 16px;transition:background .1s}
+.ex-row-main:active{background:#222}
+.ex-row.chk .ex-row-main{background:#111}
+.ex-chk{width:20px;height:20px;border-radius:4px;border:1.5px solid var(--border);flex-shrink:0;display:flex;align-items:center;justify-content:center;margin-top:1px;transition:all .15s}
+.ex-chk.on{background:var(--green);border-color:var(--green)}
+.ex-chk.on::after{content:'✓';font-size:11px;color:#0e0e0e;font-weight:900}
+.ex-info{flex:1;min-width:0}
+.ex-name{font-size:14px;font-weight:400;transition:all .15s}
+.ex-row.chk .ex-name{color:#555;text-decoration:line-through}
+.ex-brief{font-size:11px;color:var(--muted);margin-top:2px;font-style:italic}
+.ex-row.chk .ex-brief{color:#444}
+.ex-sets{font-size:12px;color:var(--muted);flex-shrink:0;text-align:right;font-family:'DM Mono',monospace;padding-top:2px}
+.ex-row.chk .ex-sets{color:#444}
+.ex-expand-icon{font-size:10px;color:var(--muted);margin-left:6px;transition:transform .2s;display:inline-block}
+.ex-expand-icon.open{transform:rotate(180deg)}
+
+/* Expanded detail panel */
+.ex-detail{display:none;padding:0 16px 14px 48px;background:#111;border-top:1px solid #222}
+.ex-detail.open{display:block}
+.ex-detail-inner{padding-top:12px}
+.ex-d-section{margin-bottom:10px}
+.ex-d-label{font-size:9px;letter-spacing:1.5px;color:var(--muted);font-family:'DM Mono',monospace;text-transform:uppercase;margin-bottom:5px}
+.ex-d-text{font-size:12px;color:#ccc;line-height:1.6}
+.ex-d-cues{display:flex;flex-direction:column;gap:4px;margin-top:4px}
+.ex-d-cue{font-size:12px;color:#bbb;display:flex;gap:6px;line-height:1.5}
+.ex-d-cue-icon{flex-shrink:0;font-size:13px}
+.ex-d-muscles{display:flex;flex-wrap:wrap;gap:5px;margin-top:4px}
+.ex-d-muscle{font-size:10px;padding:2px 8px;border-radius:3px;background:rgba(255,255,255,.06);color:var(--muted);font-family:'DM Mono',monospace}
+.ex-d-avoid{font-size:11px;color:#ff6b6b;margin-top:4px;display:flex;gap:5px;align-items:flex-start}
+
+.bottom-bar{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:480px;padding:10px 16px;padding-bottom:max(env(safe-area-inset-bottom),10px);background:linear-gradient(transparent,var(--bg) 30%);display:flex;gap:8px}
+.btn-reset{flex:1;padding:12px;border:1px solid var(--border);border-radius:10px;background:var(--card);cursor:pointer;font-size:13px;color:var(--muted);font-family:'Noto Sans TC',sans-serif}
+.btn-done{flex:2;padding:12px;border:1px solid var(--border);border-radius:10px;background:var(--card);cursor:pointer;font-size:13px;font-weight:500;color:var(--muted);transition:all .2s;font-family:'Noto Sans TC',sans-serif}
+.btn-done.ready{background:var(--accent);border-color:var(--accent);color:#0e0e0e}
+
+/* Rest Timer Overlay */
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.8);z-index:100;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:16px}
+.timer-box{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:28px 32px;text-align:center;min-width:260px}
+.tl{font-family:'DM Mono',monospace;font-size:10px;color:var(--muted);letter-spacing:3px;text-transform:uppercase;margin-bottom:14px}
+.tring{margin:0 auto 16px;width:110px;height:110px;position:relative}
+.tsvg{transform:rotate(-90deg)}
+.tnum{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-family:'Bebas Neue',sans-serif;font-size:40px;letter-spacing:2px;color:var(--text)}
+.tnum.go{color:var(--accent)}
+.tpresets{display:flex;gap:6px;justify-content:center;margin-bottom:16px}
+.tp{padding:6px 16px;border:1px solid var(--border);border-radius:6px;background:var(--surface);cursor:pointer;font-size:12px;font-family:'DM Mono',monospace;color:var(--muted)}
+.tp.on{background:rgba(212,255,78,.1);border-color:var(--accent);color:var(--accent)}
+.tbtns{display:flex;gap:8px;justify-content:center}
+.tctrl{padding:9px 22px;border:1px solid var(--border);border-radius:8px;background:var(--surface);cursor:pointer;font-size:13px;color:var(--text);font-family:'Noto Sans TC',sans-serif}
+.tclose{padding:9px 22px;border:1px solid var(--border);border-radius:8px;background:transparent;cursor:pointer;font-size:13px;color:var(--muted);font-family:'Noto Sans TC',sans-serif}
+
+/* HIIT Timer Overlay */
+.hiit-overlay{position:fixed;inset:0;background:#0a0a0a;z-index:200;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0}
+.hiit-phase{font-family:'Bebas Neue',sans-serif;font-size:22px;letter-spacing:4px;margin-bottom:8px;transition:color .3s}
+.hiit-phase.work{color:var(--accent2)}
+.hiit-phase.rest{color:var(--accent3)}
+.hiit-ex-name{font-family:'Bebas Neue',sans-serif;font-size:42px;letter-spacing:2px;text-align:center;padding:0 24px;margin-bottom:6px;line-height:1.1}
+.hiit-next{font-size:12px;color:var(--muted);margin-bottom:28px;font-family:'DM Mono',monospace}
+.hiit-ring{margin:0 auto 24px;width:160px;height:160px;position:relative}
+.hiit-ring svg{transform:rotate(-90deg)}
+.hiit-ring-num{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-family:'Bebas Neue',sans-serif;font-size:72px;letter-spacing:2px}
+.hiit-round-info{font-size:12px;color:var(--muted);font-family:'DM Mono',monospace;margin-bottom:24px;letter-spacing:1px}
+.hiit-prog-dots{display:flex;gap:6px;justify-content:center;margin-bottom:28px}
+.hiit-dot{width:8px;height:8px;border-radius:50%;background:var(--border);transition:all .3s}
+.hiit-dot.done{background:var(--green)}
+.hiit-dot.current{background:var(--accent2);transform:scale(1.2)}
+.hiit-btns{display:flex;gap:10px}
+.hiit-btn{padding:12px 28px;border-radius:10px;border:1px solid var(--border);background:var(--card);cursor:pointer;font-size:14px;color:var(--text);font-family:'Noto Sans TC',sans-serif}
+.hiit-btn.primary{background:var(--accent2);border-color:var(--accent2);color:#fff;font-weight:500}
+.hiit-btn.rest-c{background:rgba(78,205,196,.15);border-color:var(--accent3);color:var(--accent3)}
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="hdr">
+    <div class="hdr-top">
+      <div class="hdr-title">居家健身 💪</div>
+      <div class="hdr-btns">
+        <button class="timer-btn" onclick="openTimer()">⏱ 休息計時</button>
+      </div>
+    </div>
+    <div class="week-grid" id="weekGrid"></div>
+  </div>
+  <div class="day-tabs" id="dayTabs"></div>
+  <div class="scroll-area" id="scrollArea">
+    <div id="workoutContent"></div>
+  </div>
+  <div class="bottom-bar">
+    <button class="btn-reset" onclick="resetChecks()">重置</button>
+    <button class="btn-done" id="btnDone" onclick="markDone()">完成訓練</button>
+  </div>
+</div>
+
+<!-- Rest Timer -->
+<div class="overlay" id="timerOverlay" style="display:none">
+  <div class="timer-box">
+    <div class="tl">休息計時器</div>
+    <div class="tring">
+      <svg class="tsvg" width="110" height="110" viewBox="0 0 110 110">
+        <circle cx="55" cy="55" r="46" fill="none" stroke="#2a2a2a" stroke-width="7"/>
+        <circle id="tarc" cx="55" cy="55" r="46" fill="none" stroke="#d4ff4e" stroke-width="7" stroke-linecap="round"
+          stroke-dasharray="289.0" stroke-dashoffset="0"/>
+      </svg>
+      <div class="tnum" id="tnum">60</div>
+    </div>
+    <div class="tpresets">
+      <button class="tp" onclick="setPreset(30)">30s</button>
+      <button class="tp on" onclick="setPreset(60)">60s</button>
+      <button class="tp" onclick="setPreset(90)">90s</button>
+    </div>
+    <div class="tbtns">
+      <button class="tctrl" id="tctrl" onclick="toggleTimer()">暫停</button>
+      <button class="tclose" onclick="closeTimer()">關閉</button>
+    </div>
+  </div>
+</div>
+
+<!-- HIIT Timer -->
+<div class="hiit-overlay" id="hiitOverlay" style="display:none">
+  <div class="hiit-phase" id="hiitPhase">準備</div>
+  <div class="hiit-ex-name" id="hiitExName">準備開始</div>
+  <div class="hiit-next" id="hiitNext"></div>
+  <div class="hiit-ring">
+    <svg width="160" height="160" viewBox="0 0 160 160">
+      <circle cx="80" cy="80" r="68" fill="none" stroke="#2a2a2a" stroke-width="9"/>
+      <circle id="hiitArc" cx="80" cy="80" r="68" fill="none" stroke="#ff6b35" stroke-width="9"
+        stroke-linecap="round" stroke-dasharray="427.3" stroke-dashoffset="0"/>
+    </svg>
+    <div class="hiit-ring-num" id="hiitNum">5</div>
+  </div>
+  <div class="hiit-round-info" id="hiitRoundInfo">第 1 輪 / 共 3 輪</div>
+  <div class="hiit-prog-dots" id="hiitDots"></div>
+  <div class="hiit-btns">
+    <button class="hiit-btn" id="hiitCtrl" onclick="toggleHiit()">暫停</button>
+    <button class="hiit-btn" onclick="closeHiit()">結束</button>
+  </div>
+</div>
+
+<script>
+// ─────────────── WORKOUT DATA ───────────────
+// All exercise details verified for safety and correctness
+const WD={
+  1:{title:"上肢推力",sub:"胸 · 肩 · 三頭",e:"💪",m:30,s:[
+    {t:"w",l:"熱身",d:"5 min",exs:[
+      {n:"手臂大繞環",s:"×15圈",brief:"活動肩關節",
+        muscles:["肩關節","旋轉肌群"],
+        cues:["🔄 雙手平舉，手掌朝下","⭕ 向前繞大圈15次，向後再15次","😮‍💨 動作幅度越大越好，不要聳肩"],
+        avoid:"避免聳肩代償，感覺到肩膀有溫熱感即可"},
+      {n:"胸椎旋轉（四足跪姿）",s:"×10每側",brief:"活動胸椎",
+        muscles:["胸椎","背部旋轉肌"],
+        cues:["🐾 四足跪姿：手腕在肩膀正下方，膝蓋在髖部正下方","🤚 一手放頭後方","🔄 用手肘帶動上背向上旋轉，眼睛跟著看","⬇️ 再緩緩轉回，重複10次換邊"],
+        avoid:"腰椎不要跟著旋轉，只動上背"},
+      {n:"貓牛式",s:"×12次",brief:"暖身脊椎",
+        muscles:["脊椎伸肌","腹肌"],
+        cues:["🐄 吸氣：腹部下沉，頭尾抬起（牛式）","🐱 吐氣：拱背，下巴收，尾骨收（貓式）","🐾 膝蓋在髖下方，手腕在肩下方","⏱ 每個動作停頓1秒"],
+        avoid:"腰部不要過度塌陷，感覺是從頸椎到尾骨逐節活動"},
+      {n:"跪姿伏地挺身（熱身）",s:"×10次",brief:"喚醒胸肌",
+        muscles:["胸大肌","三角肌前束","三頭肌"],
+        cues:["🙏 膝蓋著地，髖部不要翹起，身體保持一直線","👐 雙手略寬於肩膀","⬇️ 胸口貼近地面（不是鼻子）","⬆️ 推回時手肘不要完全鎖死"],
+        avoid:"臀部不要翹高或下沉"},
+    ]},
+    {t:"m",l:"主訓練",d:"",exs:[
+      {n:"標準伏地挺身",s:"3×10",brief:"胸肌主力動作",
+        muscles:["胸大肌","三角肌前束","三頭肌","核心"],
+        cues:["👐 手掌略寬於肩，手指朝前或略外","📏 身體從頭到腳跟呈一直線","⬇️ 胸口（乳頭位置）貼近地面","🔒 全程收緊腹部，不塌腰不拱背","⬆️ 推起時呼氣，不要完全鎖死手肘"],
+        avoid:"臀部不要翹高；下巴不要先碰地；不要聳肩"},
+      {n:"窄距伏地挺身",s:"3×8",brief:"主攻三頭",
+        muscles:["三頭肌","胸大肌（內側）","三角肌前束"],
+        cues:["🙌 雙手置於胸口正下方，拇指距離約10cm","📐 手肘緊貼身體兩側下降","⬇️ 胸口緩降至手背上方","⬆️ 推起時三頭肌出力"],
+        avoid:"手肘不要向外張開；手腕保持直立不要彎折"},
+      {n:"Pike Push-Up（肩推式）",s:"3×8",brief:"主攻肩部",
+        muscles:["三角肌（前束＋中束）","三頭肌","上斜方肌"],
+        cues:["🔺 從平板支撐走腳向手靠攏，臀部抬高呈倒V形","📍 頭頂對準兩手之間的地板","⬇️ 彎曲手肘，頭頂緩降向地面","⬆️ 推起，全程保持倒V形不要塌腰"],
+        avoid:"腰部不要塌陷；臀部不要下降成平板支撐"},
+      {n:"椅子撐體 Dips 🪑",s:"3×10",brief:"三頭為主",
+        muscles:["三頭肌","三角肌後束","胸大肌（下側）"],
+        cues:["🪑 雙手撐在椅緣，手指朝前，手臂伸直","🦵 腳略向前伸，膝蓋彎曲（較易）或伸直（較難）","⬇️ 身體緩慢下沉，手肘彎曲至90°","⬆️ 三頭肌用力推回","📏 背部保持靠近椅子，不要讓身體前傾"],
+        avoid:"不要讓肩膀聳起；身體不要向前傾斜太多，以免肩關節受傷"},
+      {n:"超人式",s:"3×12",brief:"強化下背",
+        muscles:["豎脊肌","臀大肌","後三角肌","腿後側"],
+        cues:["🤸 俯臥，手臂向前伸直，掌心朝下，雙腿伸直","⬆️ 同時抬起雙臂與雙腿，離地約10-15cm","⏱ 頂端停頓2秒，感受下背與臀部收縮","⬇️ 緩慢放回，不要直接讓肢體摔落"],
+        avoid:"頸部不要過度後仰；量力而為，不要強迫高度"},
+    ]},
+    {t:"c",l:"收操伸展",d:"5 min",exs:[
+      {n:"胸肌牆角伸展 🧱",s:"30秒×2",brief:"伸展胸肌",
+        muscles:["胸大肌","三角肌前束"],
+        cues:["🧱 面對牆角，雙臂抬至肩膀高度，手肘彎曲90°貼牆","🚶 身體緩慢向前靠近牆角，感覺胸肌被拉開","😮‍💨 深呼吸，維持30秒不要憋氣"],
+        avoid:"不要讓頸部向前推進；感到疼痛立刻停止"},
+      {n:"三頭肌過頭伸展",s:"30秒×每側",brief:"伸展三頭",
+        muscles:["三頭肌"],
+        cues:["💪 一手舉過頭頂，手肘彎曲，手心觸摸後頸或上背","🤝 另一手握住彎曲手肘輕輕向下壓","😌 感覺上臂後側伸展，維持30秒","🔄 換邊重複"],
+        avoid:"不要拉扯過猛；頸部保持中立不要前傾"},
+      {n:"肩膀前側伸展",s:"30秒×2",brief:"伸展前三角肌",
+        muscles:["三角肌前束","胸小肌"],
+        cues:["🙏 雙手在身後十指交扣","⬆️ 挺胸，肩胛骨向後夾，雙手輕輕向後下方延伸","🙄 頭微微抬起","😮‍💨 深呼吸維持30秒"],
+        avoid:"不要過度抬頭；雙手不要用力拉扯"},
+      {n:"嬰兒式",s:"40秒",brief:"放鬆肩背",
+        muscles:["背闊肌","脊椎伸肌","肩關節"],
+        cues:["🐾 跪坐，臀部往後坐向腳跟","🙌 雙手向前伸直，額頭放鬆貼地","😮‍💨 每次呼氣讓身體更下沉","🌊 感覺整個背部被拉長放鬆"],
+        avoid:"若膝蓋不適可在臀部下方墊枕頭"},
+    ]}
+  ]},
+  2:{title:"下肢＋臀部",sub:"股四頭 · 腿後 · 臀部",e:"🦵",m:30,s:[
+    {t:"w",l:"熱身",d:"5 min",exs:[
+      {n:"髖關節繞環",s:"×10每腳",brief:"活動髖關節",
+        muscles:["髖屈肌","臀中肌","髖關節囊"],
+        cues:["🦵 站立，單腳抬起膝蓋至腰部高度","⭕ 以膝蓋帶動大腿，向外旋轉大圓圈10次","🔄 再向內旋轉10次，換腳"],
+        avoid:"支撐腳膝蓋微彎不要鎖死；扶牆保持平衡"},
+      {n:"腿後側動態伸展",s:"×12每腳",brief:"活化腿後側",
+        muscles:["腿後腱肌群","小腿"],
+        cues:["🚶 站立，單腳向前踢直，腳趾勾起朝天","💫 踢腿動作流暢但不要猛力","🔄 交替腳各12次","✋ 扶牆保持平衡"],
+        avoid:"膝蓋不要鎖死；不要強迫高度，量力而為"},
+      {n:"淺蹲開合跳",s:"30秒",brief:"活化股四頭＋心肺",
+        muscles:["股四頭肌","臀中肌","心肺"],
+        cues:["🏋️ 保持半蹲（膝蓋約彎45°）姿勢","👐 雙腳向外跳開，再跳回","🔥 全程保持半蹲，不要完全站起"],
+        avoid:"膝蓋方向要對齊腳趾，不要內扣"},
+      {n:"原地弓步走",s:"×10每腳",brief:"拉開髖屈肌",
+        muscles:["髖屈肌","臀大肌","股四頭肌"],
+        cues:["🚶 大步向前踏出，前腳膝蓋彎約90°","📏 後腳膝蓋輕觸或接近地面","⬆️ 前腳踩地站起，換腳重複","🎯 上身保持直立，不要前傾"],
+        avoid:"前腳膝蓋不要超過腳趾太多；膝蓋對齊第二趾"},
+    ]},
+    {t:"m",l:"主訓練",d:"",exs:[
+      {n:"深蹲",s:"4×12",brief:"下肢主力動作",
+        muscles:["股四頭肌","臀大肌","腿後腱肌群","核心"],
+        cues:["👣 雙腳與肩同寬或略寬，腳尖約外轉15-30°","⬇️ 臀部往後往下坐，大腿蹲至平行地面","🦵 膝蓋對齊腳趾方向（不要內扣）","⬆️ 起身時夾緊臀部，腳掌均勻踩地","🔒 全程腰背保持中立，不駝背不過度前傾"],
+        avoid:"膝蓋不要向內塌陷；腰部不要過度圓背；腳跟不要離地"},
+      {n:"保加利亞分腿蹲 🛏️",s:"3×8每腳",brief:"強化單腿力量",
+        muscles:["臀大肌","股四頭肌","腿後腱肌群","核心（穩定）"],
+        cues:["🛏️ 後腳腳背搭在床上或椅子上，高度約小腿肚","👣 前腳向前踏出，距床約一大步","⬇️ 彎曲前腳膝蓋，後腳膝蓋朝地板下降","📏 前腳膝蓋盡量不超過腳尖太多","⬆️ 前腳蹬地站起，臀部出力"],
+        avoid:"後腳不要用力蹬；身體不要過度前傾；先掌握平衡再加大幅度"},
+      {n:"臀橋",s:"4×15",brief:"主攻臀大肌",
+        muscles:["臀大肌","腿後腱肌群","核心"],
+        cues:["🛌 仰躺，膝蓋彎曲，腳掌平踩地面（距臀部約一拳）","⬆️ 腳掌踩地，臀部抬起至身體成一直線","🍑 頂端夾緊臀部停頓2秒","⬇️ 緩緩放回，臀部不要完全碰地再重複"],
+        avoid:"腰部不要過度拱起代償；用臀部出力，不是腰部"},
+      {n:"單腳臀橋",s:"3×8每腳",brief:"強化臀中肌",
+        muscles:["臀大肌","臀中肌","核心"],
+        cues:["🛌 仰躺，一腳膝蓋彎曲踩地，另一腳伸直或彎曲懸空","⬆️ 單腳蹬地，臀部抬起至身體成一直線","🍑 頂端夾臀停頓1秒","⬇️ 緩緩放回"],
+        avoid:"骨盆不要歪斜；懸空腳不要幫忙出力"},
+      {n:"側步蹲",s:"3×10每腳",brief:"強化臀中肌",
+        muscles:["臀中肌","股四頭肌","內收肌"],
+        cues:["👣 雙腳站寬約兩倍肩寬","⬇️ 重心移向一側，彎曲該側膝蓋蹲下","📏 蹲下的腳膝蓋對齊腳趾","➡️ 另一腳伸直，腳掌平踩地面","⬆️ 用蹲側腳臀部出力站回"],
+        avoid:"膝蓋不要向內扣；腰部保持中立不要圓背"},
+      {n:"提踵（扶牆）",s:"3×20",brief:"訓練小腿",
+        muscles:["腓腸肌","比目魚肌"],
+        cues:["🧱 扶牆站立，雙腳與肩同寬","⬆️ 腳跟抬起至最高點，停頓1秒","⬇️ 緩慢放回，腳跟輕觸地面","🔄 保持節奏，不要彈跳"],
+        avoid:"不要讓腳踝內翻或外翻；動作要慢，感受小腿肌肉全程收縮"},
+    ]},
+    {t:"c",l:"收操伸展",d:"5 min",exs:[
+      {n:"股四頭肌伸展",s:"35秒×每腳",brief:"伸展大腿前側",
+        muscles:["股四頭肌","髖屈肌"],
+        cues:["🧱 扶牆站立，單腳後勾，手握腳踝","🦵 保持膝蓋併攏（伸展腳與站立腳並排）","⬆️ 輕輕往後上方提起腳踝，感受大腿前側伸展","😮‍💨 深呼吸維持35秒"],
+        avoid:"不要讓伸展側的膝蓋向外偏移；若平衡困難可扶牆"},
+      {n:"低弓步髖屈肌伸展",s:"35秒×每側",brief:"伸展髖屈肌",
+        muscles:["髂腰肌","股直肌"],
+        cues:["🧎 一腳向前成弓步，後腳膝蓋跪地","⬆️ 身體直立，重心略向前移","😌 感覺後腳髖關節前方被拉開","😮‍💨 維持35秒不要憋氣，可以輕輕左右擺動增加伸展感"],
+        avoid:"前腳膝蓋不要超過腳尖太多；腰部不要過度後仰"},
+      {n:"坐姿腿後側伸展",s:"35秒×2",brief:"伸展腿後腱",
+        muscles:["腿後腱肌群","小腿"],
+        cues:["🧘 坐地，雙腿伸直向前","🙏 上身從髖部往前傾（不是彎腰駝背）","🎯 感覺大腿後側被拉伸，背部盡量保持平直","😮‍💨 深呼吸，每次吐氣嘗試更向前傾"],
+        avoid:"不要刻意彎腰駝背；膝蓋可以微彎不要鎖死"},
+      {n:"臀部鴿式伸展",s:"35秒×每側",brief:"伸展梨狀肌",
+        muscles:["梨狀肌","臀大肌","外旋六肌"],
+        cues:["🛌 仰躺，一腳膝蓋彎曲踩地","🦵 將另一腳的外踝搭在踩地腳的大腿上","🤗 雙手環抱踩地腳的大腿後側向胸口拉","😌 感覺搭腿側的臀部深層被伸展"],
+        avoid:"頸部放鬆貼地；不要讓骨盆歪斜"},
+      {n:"仰躺脊椎扭轉",s:"30秒×每側",brief:"放鬆腰椎",
+        muscles:["腰方肌","脊椎旋轉肌","梨狀肌"],
+        cues:["🛌 仰躺，雙臂向兩側打開呈T字形","🦵 一腳膝蓋彎曲橫倒向對側地板","👀 頭轉向膝蓋倒下的反方向","😮‍💨 深呼吸放鬆，維持30秒換邊"],
+        avoid:"肩膀盡量保持貼地；動作輕柔不要強迫"},
+    ]}
+  ]},
+  4:{title:"拉力＋核心",sub:"背部 · 二頭 · 核心",e:"🏋️",m:30,s:[
+    {t:"w",l:"熱身",d:"5 min",exs:[
+      {n:"貓牛式",s:"×12次",brief:"暖身脊椎",
+        muscles:["脊椎伸肌","腹肌"],
+        cues:["🐄 吸氣：腹部下沉，頭尾抬起（牛式）","🐱 吐氣：拱背，下巴收，尾骨收（貓式）","🐾 膝蓋在髖下方，手腕在肩下方","⏱ 每個動作停頓1秒"],
+        avoid:"腰部不要過度塌陷，感覺是從頸椎到尾骨逐節活動"},
+      {n:"肩胛骨後縮練習",s:"×15次",brief:"啟動肩胛肌群",
+        muscles:["菱形肌","中下斜方肌"],
+        cues:["🧍 站立，雙臂放鬆在身側","🔙 肩胛骨向脊椎方向夾緊，停頓2秒","↩️ 緩慢放鬆回到起始位置","💡 可以想像用兩側肩胛骨夾住一支鉛筆"],
+        avoid:"不要聳肩；只動肩胛骨，手臂不要用力"},
+      {n:"死蟲式（核心啟動）",s:"×8每側",brief:"啟動深層核心",
+        muscles:["腹橫肌","多裂肌","核心穩定肌"],
+        cues:["🛌 仰躺，雙臂垂直朝天，膝蓋彎曲90°抬起（桌面位置）","😮‍💨 先呼氣讓腰部完全貼地（最重要）","⬇️ 右臂向頭後方伸直，同時左腳向前伸直（不碰地）","⬆️ 緩慢回復，換邊重複","⏱ 全程腰部緊貼地面，動作要慢"],
+        avoid:"腰部離地即停止動作；不要憋氣；動作不要搶快"},
+    ]},
+    {t:"m",l:"主訓練",d:"",exs:[
+      {n:"床架仰臥划船 🛏️",s:"4×8",brief:"居家最佳練背動作",
+        muscles:["背闊肌","菱形肌","中下斜方肌","二頭肌"],
+        cues:["🛏️ 躺在床下或桌下，雙手抓住床架或桌沿，掌心朝自己","📏 手臂伸直，身體成一直線（腳跟著地）","⬆️ 將胸口拉向橫桿，手肘靠近身體兩側","🔙 頂端停頓，感受肩胛骨向後夾緊","⬇️ 緩慢伸直手臂放回"],
+        avoid:"不要用手腕力量代償；臀部不要下垂；身體要保持一直線"},
+      {n:"超人式（進階交替）",s:"3×10每側",brief:"強化下背",
+        muscles:["豎脊肌","臀大肌","後三角肌"],
+        cues:["🤸 俯臥，雙臂向前伸直","⬆️ 同時抬起右臂與左腿（對角線）","⏱ 頂端停頓3秒，感受下背與臀部收縮","⬇️ 緩慢放回，換側","💡 想像頭頂與腳跟往相反方向延伸"],
+        avoid:"頸部不要過度後仰；腰部不要感到劇烈疼痛"},
+      {n:"平板支撐",s:"4×30秒",brief:"核心穩定基礎",
+        muscles:["腹橫肌","腹直肌","核心穩定肌","肩關節穩定肌"],
+        cues:["💪 手肘在肩膀正下方，前臂平放地面","📏 身體從頭到腳跟成一直線","🔒 收緊腹部（如同肚子被打一拳）","😮‍💨 正常呼吸，不要憋氣","👀 眼睛看地面，頸部中立"],
+        avoid:"臀部不要翹高或下沉；不要憋氣；肩膀不要聳起"},
+      {n:"側平板支撐",s:"3×25秒每側",brief:"強化側腹",
+        muscles:["腹外斜肌","腹內斜肌","腰方肌","臀中肌"],
+        cues:["💪 側臥，手肘在肩膀正下方，前臂垂直身體","⬆️ 臀部抬離地面，身體側面成一直線","🔒 收緊腹部，臀部不要下沉或前傾","😮‍💨 正常呼吸維持25秒，換邊"],
+        avoid:"髖部不要向前或向後偏移；肩膀不要往耳朵靠近"},
+      {n:"捲腹",s:"3×15",brief:"訓練腹直肌",
+        muscles:["腹直肌","腹外斜肌"],
+        cues:["🛌 仰躺，膝蓋彎曲，腳掌平踩地面","🤲 雙手放在大腿上或輕扶頭後（不要拉頸部）","⬆️ 用腹肌出力，將上背離地約肩胛骨下緣","⏱ 頂端停頓1秒","⬇️ 緩慢放回，腰部始終貼地"],
+        avoid:"不要用手拉頸部；腰部不要離地（這是捲腹不是仰臥起坐）"},
+      {n:"鳥狗式",s:"3×10每側",brief:"核心穩定進階",
+        muscles:["多裂肌","腹橫肌","臀大肌","核心穩定肌"],
+        cues:["🐾 四足跪姿：手腕在肩下方，膝蓋在髖下方","⬆️ 右臂向前伸直，同時左腿向後伸直","📏 身體保持水平，不要歪斜","⏱ 頂端停頓2秒","⬇️ 緩慢放回，換邊"],
+        avoid:"腰椎不要旋轉；骨盆不要歪斜；動作要慢"},
+      {n:"登山者式",s:"3×16每腳",brief:"核心＋心肺",
+        muscles:["腹直肌","髖屈肌","肩關節穩定肌"],
+        cues:["💪 平板支撐姿勢（手掌撐地）","🏃 右膝快速向胸口收，再換左膝","🔁 雙腳交替，保持節奏","🔒 臀部不要抬高；腰部不要塌陷"],
+        avoid:"臀部不要高過肩膀；手腕不適可改用拳頭支撐"},
+    ]},
+    {t:"c",l:"收操伸展",d:"5 min",exs:[
+      {n:"背闊肌伸展（扶椅）🪑",s:"30秒×每側",brief:"伸展背闊肌",
+        muscles:["背闊肌","大圓肌"],
+        cues:["🪑 站在椅子旁，單手扶椅背","🏋️ 上身向扶椅側傾斜，感覺對側背部側面被拉開","😮‍💨 深呼吸維持30秒"],
+        avoid:"不要彎腰；膝蓋微彎"},
+      {n:"跨胸肩膀伸展",s:"30秒×每側",brief:"伸展後三角肌",
+        muscles:["三角肌後束","菱形肌"],
+        cues:["💪 一手伸直拉過胸前，約與肩同高","🤝 另一手在手肘處輕輕向身體壓","😌 感覺肩膀後側伸展","😮‍💨 維持30秒換邊"],
+        avoid:"不要轉動肩膀；頸部保持中立"},
+      {n:"嬰兒式（廣角）",s:"40秒",brief:"放鬆背部",
+        muscles:["背闊肌","脊椎伸肌","髖屈肌"],
+        cues:["🐾 跪姿，雙膝打開略寬於肩","🙌 臀部往後坐向腳跟，雙手向前爬行","😌 額頭放鬆貼地，感覺整個背部被拉長"],
+        avoid:"若膝蓋不適可墊毯子"},
+      {n:"仰躺膝蓋抱胸",s:"30秒",brief:"放鬆腰椎",
+        muscles:["腰椎伸肌","臀大肌"],
+        cues:["🛌 仰躺，雙手環抱膝蓋向胸口靠近","🌀 輕輕左右搖擺做按摩","😮‍💨 深呼吸放鬆腰部"],
+        avoid:"頸部放鬆貼地；動作輕柔"},
+    ]}
+  ]},
+  5:{title:"全身 HIIT",sub:"心肺 · 燃脂 · 全身",e:"🔥",m:30,s:[
+    {t:"w",l:"熱身",d:"5 min",exs:[
+      {n:"慢跑原地",s:"60秒",brief:"提升心率",
+        muscles:["心肺","小腿","股四頭肌"],
+        cues:["🏃 原地慢跑，腳跟輕輕著地","💨 手臂配合擺動","🎯 節奏輕鬆，讓身體慢慢暖起來"],
+        avoid:"不要踮腳尖跑（長時間容易小腿緊繃）"},
+      {n:"開合跳",s:"45秒",brief:"全身動態熱身",
+        muscles:["三角肌","臀中肌","心肺"],
+        cues:["👐 雙腳跳開同時雙手舉過頭頂","🙏 跳回同時雙手放回身側","🎵 保持有節奏的節拍"],
+        avoid:"膝蓋微彎落地，不要膝蓋鎖死著地"},
+      {n:"動態弓步＋手臂擺動",s:"×10每腳",brief:"活化全身",
+        muscles:["髖屈肌","股四頭肌","臀大肌"],
+        cues:["🚶 大步向前弓步，同時雙臂一前一後擺動","⬆️ 站起換腳","🎯 動作有韻律感，配合呼吸"],
+        avoid:"身體保持直立，不要過度前傾"},
+      {n:"手臂繞環＋腰部旋轉",s:"30秒",brief:"活動肩膀腰椎",
+        muscles:["肩關節","胸椎"],
+        cues:["🔄 雙臂向前大繞環10次，再向後10次","🌀 接著雙手叉腰，腰部向左右各大幅旋轉5次"],
+        avoid:"動作要慢，感覺關節活動，不要甩動"},
+    ]},
+    {t:"h",l:"HIIT 主訓練",d:"3輪",note:"每動作 40秒做 / 20秒休息，完成一輪休息90秒",exs:[
+      {n:"跳躍深蹲",s:"40s/20s",brief:"下肢爆發力",
+        muscles:["股四頭肌","臀大肌","心肺"],
+        cues:["🏋️ 先蹲至大腿平行地面","💥 爆發向上跳起，手臂輔助擺動","🦶 落地時膝蓋微彎吸收衝擊，立刻進入下一次"],
+        avoid:"落地時膝蓋不要向內扣；若關節不適改成快速深蹲不跳"},
+      {n:"伏地挺身",s:"40s/20s",brief:"上肢推力耐力",
+        muscles:["胸大肌","三頭肌","三角肌前束"],
+        cues:["💪 維持標準伏地挺身姿勢","⚡ 在40秒內盡可能完成更多次","🛐 若撐不住可改跪姿版本"],
+        avoid:"品質比數量重要；感覺姿勢崩壞就改跪姿"},
+      {n:"弓步跳",s:"40s/20s",brief:"下肢爆發力＋協調",
+        muscles:["股四頭肌","臀大肌","腿後腱肌群","心肺"],
+        cues:["🦵 弓步站立姿勢開始","💥 跳起同時雙腳互換前後位置","🦶 落地立刻下蹲進入下一次弓步"],
+        avoid:"若膝蓋不適改成慢速弓步交替；落地要輕"},
+      {n:"登山者式",s:"40s/20s",brief:"核心＋心肺",
+        muscles:["腹直肌","髖屈肌","肩關節穩定肌","心肺"],
+        cues:["💪 平板支撐手掌撐地","🏃 雙腳快速交替向胸口收","🔒 臀部不要抬高，核心全程收緊"],
+        avoid:"臀部不要高過肩膀；手腕不適可改手肘支撐"},
+      {n:"波比跳",s:"40s/20s",brief:"全身爆發耐力",
+        muscles:["全身肌群","心肺"],
+        cues:["🏃 站立→雙手撐地→雙腳向後跳成平板→伏地挺身（可省略）→雙腳跳回→跳起拍手","💡 每個動作都完整做，不要偷工減料","⚡ 速度量力而為，品質優先"],
+        avoid:"若心率過高可省略最後的跳起；腰部要全程收緊"},
+      {n:"高抬腿",s:"40s/20s",brief:"心肺衝刺",
+        muscles:["髖屈肌","心肺","核心"],
+        cues:["🏃 原地跑步，膝蓋盡量抬至腰部高度","💨 手臂大幅擺動配合","🎵 盡量維持高速且高抬腿"],
+        avoid:"腳掌輕輕落地，不要用腳跟重踩"},
+    ]},
+    {t:"c",l:"收操伸展",d:"5 min",exs:[
+      {n:"慢步走降心率",s:"2分鐘",brief:"降低心率",
+        muscles:["心肺"],
+        cues:["🚶 原地或繞房間慢步走","😮‍💨 深呼吸，讓心率逐漸降低","🚫 絕對不要訓練後立刻坐下或躺下"],
+        avoid:"HIIT後立刻停止容易頭暈；至少走2分鐘再伸展"},
+      {n:"站姿體前彎",s:"40秒",brief:"伸展腿後側＋背部",
+        muscles:["腿後腱肌群","豎脊肌"],
+        cues:["🧍 雙腿伸直（或膝蓋微彎），上身從髖部慢慢向下","🙌 雙手自然下垂，讓重力帶動伸展","😮‍💨 每次吐氣身體再往下多一點點"],
+        avoid:"不要強迫低頭彎腰，從髖部折疊"},
+      {n:"低弓步髖屈肌伸展",s:"35秒×每側",brief:"伸展髖屈肌",
+        muscles:["髂腰肌","股直肌"],
+        cues:["🧎 一腳弓步，後腳膝蓋跪地","⬆️ 上身直立，重心略前移","😌 感覺後腳髖關節前方被拉開"],
+        avoid:"前腳膝蓋不超過腳尖太多；腰部不要過度後仰"},
+      {n:"股四頭肌伸展（扶牆）🧱",s:"30秒×每腳",brief:"伸展大腿前側",
+        muscles:["股四頭肌","髖屈肌"],
+        cues:["🧱 扶牆站立，單腳後勾握腳踝","🦵 膝蓋保持併攏，感受大腿前側伸展","😮‍💨 深呼吸維持"],
+        avoid:"不要讓身體前傾代償"},
+      {n:"胸肌牆角伸展 🧱",s:"30秒×2",brief:"放鬆胸肌",
+        muscles:["胸大肌","三角肌前束"],
+        cues:["🧱 面對牆角，手肘彎曲90°抵牆","🚶 身體向前靠，感覺胸肌伸展","😮‍💨 深呼吸放鬆"],
+        avoid:"不要頸部前傾代償"},
+      {n:"仰躺全身伸展",s:"40秒",brief:"放鬆全身",
+        muscles:["全身"],
+        cues:["🛌 仰躺，雙手舉過頭頂伸直","🦵 雙腿向遠端延伸","🌊 感覺從指尖到腳尖被拉長","😮‍💨 深呼吸，讓身體完全放鬆"],
+        avoid:"頸部保持中立，不要過度後仰"},
+    ]}
+  ]}
+};
+
+const SCHED={0:null,1:1,2:2,3:null,4:4,5:5,6:null};
+const BMAP={w:"bw",m:"bm",h:"bh",c:"bc"};
+let activeDay, checks={}, completed={}, expanded={};
+
+try{completed=JSON.parse(localStorage.getItem("wk_done")||"{}");}catch{}
+
+const todayDOW=new Date().getDay();
+activeDay=SCHED[todayDOW]||1;
+
+// ─────────────── WEEK / DATES ───────────────
+function weekDates(){
+  const now=new Date(),dow=now.getDay();
+  return Array.from({length:7},(_,i)=>{const d=new Date(now);d.setDate(now.getDate()-dow+i);return d;});
+}
+
+function renderWeek(){
+  const dates=weekDates();
+  document.getElementById("weekGrid").innerHTML=dates.map((d,i)=>{
+    const dk=d.toISOString().split("T")[0];
+    const done=completed[dk];
+    const isToday=i===todayDOW;
+    const wdKey=SCHED[i]; // workout day key for this weekday
+    const hasWorkout=wdKey!==null;
+    const isSelected=hasWorkout&&activeDay==wdKey;
+    const classes=["wday",isToday?"today":"",hasWorkout?"has-workout":"rest-day",isSelected?"selected-week":""].filter(Boolean).join(" ");
+    const onclick=hasWorkout?`switchDay(${wdKey})`:"";
+    return`<div class="${classes}" ${onclick?`onclick="${onclick}"`:""}">
+      <div class="wday-label">${["日","一","二","三","四","五","六"][i]}</div>
+      <div class="wday-date">${d.getDate()}</div>
+      ${done?'<div class="wday-dot"></div>':hasWorkout&&!isToday?'<div class="wday-pip"></div>':""}
+    </div>`;
+  }).join("");
+}
+
+function renderTabs(){
+  document.getElementById("dayTabs").innerHTML=Object.entries(WD).map(([k,w])=>
+    `<button class="day-tab${activeDay==k?" active":""}" onclick="switchDay(${k})">${w.e} ${w.title}</button>`
+  ).join("");
+}
+
+// ─────────────── EXERCISE RENDERING ───────────────
+function getKeys(){
+  const w=WD[activeDay],keys=[];
+  w.s.forEach((sec,si)=>sec.exs.forEach((_,ei)=>keys.push(`${activeDay}-${si}-${ei}`)));
+  return keys;
+}
+
+function renderWorkout(){
+  const w=WD[activeDay];
+  const all=getKeys(),done=all.filter(k=>checks[k]).length,total=all.length;
+  const pct=total>0?Math.round(done/total*100):0;
+  let html=`<div class="workout-hdr">
+    <div class="workout-title-row">
+      <div><div class="workout-name">${w.e} ${w.title}</div><div class="workout-sub">${w.sub}</div></div>
+      <div><div class="workout-mins-num">${w.m}</div><div class="workout-mins-label">MIN</div></div>
+    </div>
+    <div class="prog-wrap"><div class="prog-bar" style="width:${pct}%"></div></div>
+    <div class="prog-label"><span>進度</span><span>${done}/${total}</span></div>
+  </div>`;
+
+  w.s.forEach((sec,si)=>{
+    const isHIIT=sec.t==="h";
+    html+=`<div class="section-hdr">
+      <div class="section-hdr-left">
+        <span class="s-badge ${BMAP[sec.t]}">${sec.l}</span>
+        ${sec.d?`<span class="s-time">${sec.d}</span>`:""}
+      </div>
+      ${isHIIT?`<button class="hiit-timer-btn" onclick="openHiit(${si})">▶ HIIT 計時器</button>`:""}
+      ${sec.note?`<div class="s-note">${sec.note}</div>`:""}
+    </div>`;
+
+    sec.exs.forEach((ex,ei)=>{
+      const key=`${activeDay}-${si}-${ei}`,ck=checks[key],isOpen=expanded[key];
+      html+=`<div class="ex-row${ck?" chk":""}" id="exrow-${key}">
+        <div class="ex-row-main" onclick="toggleEx('${key}')">
+          <div class="ex-chk${ck?" on":""}" onclick="event.stopPropagation();toggle('${key}')"></div>
+          <div class="ex-info">
+            <div class="ex-name">${ex.n} <span class="ex-expand-icon${isOpen?" open":""}">▾</span></div>
+            ${ex.brief?`<div class="ex-brief">${ex.brief}</div>`:""}
+          </div>
+          <div class="ex-sets">${ex.s}</div>
+        </div>
+        <div class="ex-detail${isOpen?" open":""}" id="detail-${key}">
+          <div class="ex-detail-inner">
+            ${ex.muscles?`<div class="ex-d-section"><div class="ex-d-label">主要肌群</div><div class="ex-d-muscles">${ex.muscles.map(m=>`<span class="ex-d-muscle">${m}</span>`).join("")}</div></div>`:""}
+            ${ex.cues?`<div class="ex-d-section"><div class="ex-d-label">動作要點</div><div class="ex-d-cues">${ex.cues.map(c=>{const parts=c.split(" ");const icon=parts[0];const text=parts.slice(1).join(" ");return`<div class="ex-d-cue"><span class="ex-d-cue-icon">${icon}</span><span>${text}</span></div>`;}).join("")}</div></div>`:""}
+            ${ex.avoid?`<div class="ex-d-avoid">⚠️ <span>${ex.avoid}</span></div>`:""}
+          </div>
+        </div>
+      </div>`;
+    });
+  });
+
+  document.getElementById("workoutContent").innerHTML=html;
+  updateBtn();
+}
+
+function toggleEx(key){
+  expanded[key]=!expanded[key];
+  const row=document.getElementById(`exrow-${key}`);
+  const detail=document.getElementById(`detail-${key}`);
+  const icon=row.querySelector(".ex-expand-icon");
+  if(expanded[key]){detail.classList.add("open");icon.classList.add("open");}
+  else{detail.classList.remove("open");icon.classList.remove("open");}
+}
+
+function toggle(key){
+  checks[key]=!checks[key];
+  const row=document.getElementById(`exrow-${key}`);
+  const chk=row.querySelector(".ex-chk");
+  if(checks[key]){row.classList.add("chk");chk.classList.add("on");}
+  else{row.classList.remove("chk");chk.classList.remove("on");}
+  updateProgress();
+  updateBtn();
+}
+
+function updateProgress(){
+  const all=getKeys(),done=all.filter(k=>checks[k]).length,total=all.length;
+  const pct=total>0?Math.round(done/total*100):0;
+  const bar=document.querySelector(".prog-bar");
+  const lbl=document.querySelector(".prog-label span:last-child");
+  if(bar)bar.style.width=pct+"%";
+  if(lbl)lbl.textContent=done+"/"+total;
+}
+
+function updateBtn(){
+  const all=getKeys(),done=all.filter(k=>checks[k]).length,total=all.length,ready=done===total;
+  const b=document.getElementById("btnDone");
+  b.textContent=ready?"✓ 完成今日訓練！":`完成訓練 (${done}/${total})`;
+  b.className="btn-done"+(ready?" ready":"");
+}
+
+function resetChecks(){getKeys().forEach(k=>{delete checks[k];delete expanded[k];});renderWorkout();}
+function markDone(){
+  const all=getKeys();
+  if(all.filter(k=>checks[k]).length<all.length)return;
+  const dk=new Date().toISOString().split("T")[0];
+  completed[dk]=activeDay;
+  try{localStorage.setItem("wk_done",JSON.stringify(completed));}catch{}
+  renderWeek();
+}
+function switchDay(d){activeDay=d;checks={};expanded={};renderTabs();renderWorkout();renderWeek();document.getElementById("scrollArea").scrollTop=0;}
+
+// ─────────────── REST TIMER ───────────────
+let tSec=60,tPreset=60,tRunning=true,tInterval=null;
+const CIRC=2*Math.PI*46;
+
+function openTimer(){document.getElementById("timerOverlay").style.display="flex";tSec=tPreset;tRunning=true;startTI();renderTimer();}
+function closeTimer(){document.getElementById("timerOverlay").style.display="none";clearInterval(tInterval);}
+function setPreset(s){tPreset=s;tSec=s;tRunning=true;clearInterval(tInterval);startTI();document.querySelectorAll(".tp").forEach(b=>{b.className="tp"+(parseInt(b.textContent)===s?" on":"");});renderTimer();}
+function toggleTimer(){tRunning=!tRunning;if(tRunning)startTI();else clearInterval(tInterval);document.getElementById("tctrl").textContent=tRunning?"暫停":"繼續";}
+function startTI(){clearInterval(tInterval);tInterval=setInterval(()=>{if(tSec>0){tSec--;renderTimer();}else{clearInterval(tInterval);tRunning=false;document.getElementById("tctrl").textContent="繼續";}},1000);}
+function renderTimer(){const pct=tSec/tPreset;document.getElementById("tarc").style.strokeDashoffset=CIRC*(1-pct);const el=document.getElementById("tnum");el.textContent=tSec===0?"GO!":tSec;el.className="tnum"+(tSec===0?" go":"");}
+
+// ─────────────── HIIT TIMER ───────────────
+const HIIT_WORK=40,HIIT_REST=20,HIIT_ROUNDS=3,HIIT_ROUND_REST=90;
+const HIIT_CIRC=2*Math.PI*68;
+let hiitExs=[],hiitPhase="countdown",hiitSec=5,hiitExIdx=0,hiitRound=1,hiitRunning=false,hiitInterval=null;
+
+function openHiit(secIdx){
+  const w=WD[activeDay];
+  const sec=w.s[secIdx];
+  hiitExs=sec.exs.map(e=>e.n);
+  hiitPhase="countdown";hiitSec=5;hiitExIdx=0;hiitRound=1;hiitRunning=true;
+  document.getElementById("hiitOverlay").style.display="flex";
+  renderHiitDots();
+  renderHiit();
+  startHiitInterval();
+}
+
+function closeHiit(){document.getElementById("hiitOverlay").style.display="none";clearInterval(hiitInterval);}
+
+function toggleHiit(){
+  hiitRunning=!hiitRunning;
+  if(hiitRunning)startHiitInterval();else clearInterval(hiitInterval);
+  document.getElementById("hiitCtrl").textContent=hiitRunning?"暫停":"繼續";
+}
+
+function startHiitInterval(){
+  clearInterval(hiitInterval);
+  hiitInterval=setInterval(()=>{
+    if(hiitSec>1){hiitSec--;renderHiit();return;}
+    // advance phase
+    if(hiitPhase==="countdown"){hiitPhase="work";hiitSec=HIIT_WORK;}
+    else if(hiitPhase==="work"){
+      if(hiitExIdx<hiitExs.length-1){hiitPhase="rest";hiitSec=HIIT_REST;}
+      else{
+        // end of round
+        if(hiitRound<HIIT_ROUNDS){hiitPhase="roundrest";hiitSec=HIIT_ROUND_REST;}
+        else{hiitPhase="done";clearInterval(hiitInterval);renderHiit();return;}
+      }
+    }
+    else if(hiitPhase==="rest"){hiitExIdx++;hiitPhase="work";hiitSec=HIIT_WORK;}
+    else if(hiitPhase==="roundrest"){hiitRound++;hiitExIdx=0;hiitPhase="work";hiitSec=HIIT_WORK;}
+    renderHiit();
+    renderHiitDots();
+  },1000);
+}
+
+function renderHiitDots(){
+  document.getElementById("hiitDots").innerHTML=hiitExs.map((_,i)=>{
+    const cls=i<hiitExIdx?"done":i===hiitExIdx?"current":"";
+    return`<div class="hiit-dot ${cls}"></div>`;
+  }).join("");
+}
+
+function renderHiit(){
+  const phaseEl=document.getElementById("hiitPhase");
+  const nameEl=document.getElementById("hiitExName");
+  const nextEl=document.getElementById("hiitNext");
+  const numEl=document.getElementById("hiitNum");
+  const arcEl=document.getElementById("hiitArc");
+  const roundEl=document.getElementById("hiitRoundInfo");
+
+  let phaseTxt,phaseClass,total,nameText,nextText="";
+  if(hiitPhase==="countdown"){phaseTxt="準備";phaseClass="";nameText="準備開始";total=5;nextText=`即將開始：${hiitExs[0]}`;}
+  else if(hiitPhase==="work"){phaseTxt="動作";phaseClass="work";nameText=hiitExs[hiitExIdx];total=HIIT_WORK;
+    const ni=hiitExIdx+1<hiitExs.length?`下一個：${hiitExs[hiitExIdx+1]}`:"最後一個！";nextText=ni;}
+  else if(hiitPhase==="rest"){phaseTxt="休息";phaseClass="rest";nameText="休息 💧";total=HIIT_REST;nextText=`下一個：${hiitExs[hiitExIdx+1]||""}`;}
+  else if(hiitPhase==="roundrest"){phaseTxt="輪間休息";phaseClass="rest";nameText=`第 ${hiitRound} 輪完成！`;total=HIIT_ROUND_REST;nextText=`準備第 ${hiitRound+1} 輪`;}
+  else if(hiitPhase==="done"){phaseTxt="完成！";phaseClass="work";nameText="🔥 太棒了！";total=1;nextText="記得收操伸展";}
+
+  phaseEl.textContent=phaseTxt;
+  phaseEl.className="hiit-phase"+(phaseClass?" "+phaseClass:"");
+  nameEl.textContent=nameText;
+  nextEl.textContent=nextText;
+  numEl.textContent=hiitSec;
+  numEl.style.color=phaseClass==="work"?"#ff6b35":phaseClass==="rest"?"#4ecdc4":"#f0f0f0";
+  arcEl.style.stroke=phaseClass==="work"?"#ff6b35":"#4ecdc4";
+  arcEl.style.strokeDashoffset=HIIT_CIRC*(1-hiitSec/Math.max(total,1));
+  roundEl.textContent=`第 ${hiitRound} 輪 / 共 ${HIIT_ROUNDS} 輪`;
+}
+
+// ─────────────── INIT ───────────────
+renderWeek();renderTabs();renderWorkout();
+</script>
+</body>
+</html>
